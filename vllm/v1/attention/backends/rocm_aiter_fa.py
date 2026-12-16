@@ -55,7 +55,7 @@ from vllm.v1.kv_cache_interface import (
 logger = init_logger(__name__)
 
 _PARTITION_SIZE_ROCM = 256
-_CP_TOKENS_PER_ITER_ROCM = 32 * 1024
+_CP_TOKENS_PER_ITER_ROCM = 128 * 1024
 
 
 def _uses_fast_verify(vllm_config: VllmConfig | None, kv_cache_dtype: str) -> bool:
@@ -1827,10 +1827,16 @@ class AiterFlashAttentionImpl(AttentionImpl):
                 and self.head_size >= 64
                 and not rocm_aiter_ops.is_shuffle_kv_cache_enabled()
             )
+            from vllm.platforms.rocm import on_gfx950
             if (
                 (self.sliding_window[0] != -1 and not use_swa_paged)
                 or decode_max_query_len > 1
                 or self.sinks is not None
+                or (
+                    on_gfx950()
+                    and not rocm_aiter_ops.is_shuffle_kv_cache_enabled()
+                    and self.alibi_slopes is None
+                )
             ):
                 assert not rocm_aiter_ops.is_shuffle_kv_cache_enabled(), (
                     "Shuffle KV cache layout is not supported with sliding "

@@ -1478,10 +1478,12 @@ class ParallelConfig:
                 f"be at least the number of microbatches ({self.num_ubatches})."
             )
 
+        from vllm.platforms import current_platform
+
         pure_tp = (
             self.tensor_parallel_size > 1
             and self.data_parallel_size == 1
-            and not self.enable_expert_parallel
+            and (not self.enable_expert_parallel or current_platform.is_rocm())
         )
         if self.dbo_schedule is None:
             self.dbo_schedule = (

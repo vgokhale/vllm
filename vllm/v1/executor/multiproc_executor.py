@@ -171,7 +171,17 @@ class MultiprocExecutor(Executor):
         )
         set_multiprocessing_worker_envs(num_local_procs)
 
-        distributed_init_method = get_file_store_init_method()
+        if current_platform.is_rocm():
+            from vllm.utils.network_utils import (
+                get_distributed_init_method,
+                get_open_port,
+            )
+
+            distributed_init_method = get_distributed_init_method(
+                get_ip(), get_open_port()
+            )
+        else:
+            distributed_init_method = get_file_store_init_method()
         self.rpc_broadcast_mq: MessageQueue | None = None
         scheduler_output_handle: Handle | None = None
         # Initialize worker and set up message queues for SchedulerOutputs

@@ -49,12 +49,11 @@ ROUTES = AmdKernelsRoutes(
 MAX_ROWS = 16384
 
 
-# Rows where the fused call without a shared expert term (post-attention,
-# dense FFN) beats AITER's custom all-reduce + the Triton boundary, measured in
-# vLLM on 8 x MI355X (graph replay, max over ranks): 1.03-1.18x up to 112
-# rows, 0.91-0.97x from 144 to 2048 rows, 1.02-1.15x from 4096 rows. Narrower
-# than `allreduce_residual_norm_blocker`'s table (4-144, 2048-16384 rows).
-BRANCH_ONLY_ROWS = ((4, 112), (4096, MAX_ROWS))
+# Measured optimal branch-only row windows on 8x MI355X (matches amd_kernels
+# ergo_boundary_common/host.py _ROWS[(8, False)]): 4-144 and 2048-16384 win
+# over AITER custom AR + Triton boundary; 145-2047 (incl. B=64 q=9 M=576) use
+# AITER 2-stage AR.
+BRANCH_ONLY_ROWS = ((4, 144), (2048, MAX_ROWS))
 
 
 def step_rows(m: int, shared: bool = True) -> bool:
